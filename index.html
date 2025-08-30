@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakemon Viewer</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .fakemon-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+            cursor: pointer;
+        }
+        .fakemon-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .tab-button.active {
+            background-color: #e5e7eb; /* A light gray for the active tab */
+        }
+        .form-input {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #ccc;
+            border-radius: 0.5rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <!-- Main Container -->
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-4xl p-6 md:p-10 border border-gray-200">
+
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-gray-800 tracking-tight">Fakemon Viewer</h1>
+            <p class="mt-2 text-lg text-gray-500">Discover the unique world of Sproutle, Cactub, Thornyx, and now the new Badgerub line!</p>
+        </header>
+
+        <!-- Image Generation Warning -->
+        <div id="image-warning" class="hidden bg-yellow-100 border border-yellow-300 text-yellow-800 p-4 rounded-xl mb-6">
+            <p class="font-semibold">Heads up! Some images are generated dynamically.</p>
+            <p class="text-sm mt-1">To see the images for the Badgerub line, this app must be hosted on a web server. They will not appear when you open the file directly from your computer.</p>
+        </div>
+
+        <!-- Fakemon List -->
+        <div id="fakemon-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Fakemon cards will be injected here by JavaScript -->
+        </div>
+
+        <!-- Add Fakemon Button -->
+        <div class="flex justify-center mb-8">
+            <button id="add-fakemon-button" class="bg-blue-500 text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-blue-600 transition-colors">
+                Add New Fakemon
+            </button>
+        </div>
+
+        <!-- Fakemon Details Panel -->
+        <div id="fakemon-details" class="hidden bg-gray-50 rounded-2xl p-6 shadow-inner border border-gray-300">
+            <button id="close-button" class="float-right text-gray-500 hover:text-gray-700 text-3xl font-bold leading-none">&times;</button>
+            <div id="details-content-tabs" class="mb-4">
+                <div class="flex border-b border-gray-300">
+                    <button class="tab-button active py-2 px-4 rounded-t-lg font-semibold text-gray-700 hover:bg-gray-200 transition-colors" data-tab-name="info">Info</button>
+                    <button class="tab-button py-2 px-4 rounded-t-lg font-semibold text-gray-700 hover:bg-gray-200 transition-colors" data-tab-name="stats">Stats</button>
+                    <button class="tab-button py-2 px-4 rounded-t-lg font-semibold text-gray-700 hover:bg-gray-200 transition-colors" data-tab-name="moves">Moves</button>
+                </div>
+            </div>
+            <div id="details-tab-content">
+                <div id="tab-info" class="tab-content active"></div>
+                <div id="tab-stats" class="tab-content"></div>
+                <div id="tab-moves" class="tab-content"></div>
+            </div>
+            <div class="mt-6 text-center">
+                <button id="edit-button" class="bg-yellow-500 text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-yellow-600 transition-colors">
+                    Edit Fakemon
+                </button>
+            </div>
+        </div>
+
+        <!-- Add/Edit Fakemon Form -->
+        <div id="fakemon-form" class="hidden bg-white rounded-2xl p-6 shadow-xl border border-gray-200">
+            <button id="close-form-button" class="float-right text-gray-500 hover:text-gray-700 text-3xl font-bold leading-none">&times;</button>
+            <h2 id="form-title" class="text-2xl font-bold text-gray-800 mb-4"></h2>
+            <form id="fakemon-form-element" class="space-y-4">
+                <input type="hidden" id="fakemon-index">
+                <div>
+                    <label for="name" class="block text-gray-700">Name:</label>
+                    <input type="text" id="name" name="name" class="form-input" required>
+                </div>
+                <div>
+                    <label for="stage-select" class="block text-gray-700">Stage:</label>
+                    <select id="stage-select" name="stage" class="form-input mb-2">
+                        <!-- Options will be populated by JavaScript -->
+                    </select>
+                    <input type="text" id="new-stage-input" placeholder="Or add new stage..." class="form-input">
+                    <button type="button" id="add-stage-button" class="mt-2 w-full bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-md hover:bg-gray-300 transition-colors">
+                        Add Stage
+                    </button>
+                </div>
+                <div>
+                    <label for="type" class="block text-gray-700">Type:</label>
+                    <input type="text" id="type" name="type" class="form-input" required>
+                </div>
+                <div>
+                    <label for="description" class="block text-gray-700">Description:</label>
+                    <textarea id="description" name="description" class="form-input" rows="3" required></textarea>
+                </div>
+                <div>
+                    <label for="evolution" class="block text-gray-700">Evolution:</label>
+                    <input type="text" id="evolution" name="evolution" class="form-input">
+                </div>
+                <div>
+                    <label for="image" class="block text-gray-700">Image URL:</label>
+                    <input type="text" id="image" name="image" class="form-input" required>
+                </div>
+                <h3 class="text-xl font-bold text-gray-800 pt-4">Stats</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="lifePoint" class="block text-gray-700">Life Points:</label>
+                        <input type="number" id="lifePoint" name="lifePoint" class="form-input" required>
+                    </div>
+                    <div>
+                        <label for="speed" class="block text-gray-700">Speed:</label>
+                        <input type="number" id="speed" name="speed" class="form-input" required>
+                    </div>
+                    <div>
+                        <label for="physicalAttack" class="block text-gray-700">Physical Attack:</label>
+                        <input type="number" id="physicalAttack" name="physicalAttack" class="form-input" required>
+                    </div>
+                    <div>
+                        <label for="specialAttack" class="block text-gray-700">Special Attack:</label>
+                        <input type="number" id="specialAttack" name="specialAttack" class="form-input" required>
+                    </div>
+                    <div>
+                        <label for="defence" class="block text-gray-700">Defence:</label>
+                        <input type="number" id="defence" name="defence" class="form-input" required>
+                    </div>
+                    <div>
+                        <label for="specialDefence" class="block text-gray-700">Special Defence:</label>
+                        <input type="number" id="specialDefence" name="specialDefence" class="form-input" required>
+                    </div>
+                </div>
+                <button type="submit" id="submit-button" class="bg-green-500 text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-green-600 transition-colors">
+                    Save Fakemon
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Use a data object to store all Fakemon information
+        const fakemonData = [
+            {
+                name: "Sproutle",
+                stage: "Stage 1",
+                type: "Grass",
+                description: "The smallest of the Fakemon, Sproutle resembles a small plant seedling. Its body is a soft, green bud with a single, large thorn on top. It is timid and hides in the soil, only emerging to sunbathe. It draws its energy directly from the sun, requiring very little water.",
+                evolution: "Evolves to Cactub at 20 EXP.",
+                stats: {
+                    lifePoint: 45,
+                    speed: 30,
+                    physicalAttack: 50,
+                    specialAttack: 40,
+                    defence: 50,
+                    specialDefence: 45,
+                },
+                moves: [
+                    { name: "Tackle", type: "Normal", damageType: "Physical", damage: 40, expCost: 0 },
+                    { name: "Leafage", type: "Grass", damageType: "Physical", damage: 30, expCost: 5 },
+                    { name: "Growth", type: "Normal", damageType: "Status", effect: "Raises user's Attack", expCost: 5 }
+                ],
+                image: "http://googleusercontent.com/file_content/3"
+            },
+            {
+                name: "Cactub",
+                stage: "Stage 2",
+                type: "Grass",
+                description: "Cactub is the result of Sproutle's evolution, now with a more developed cactus-like body. It is round and covered in small, protective spines. Its single thorn has become a small flower bud that will bloom in its final form. It uses its thick skin to store water, allowing it to survive in harsh, arid environments.",
+                evolution: "Evolves to Thornyx at 50 EXP.",
+                stats: {
+                    lifePoint: 65,
+                    speed: 40,
+                    physicalAttack: 70,
+                    specialAttack: 60,
+                    defence: 75,
+                    specialDefence: 65,
+                },
+                moves: [
+                    { name: "Pin Missile", type: "Bug", damageType: "Physical", damage: 25, expCost: 10 },
+                    { name: "Water Absorb", type: "Water", damageType: "Special", damage: 0, expCost: 15 },
+                    { name: "Spiky Shield", type: "Grass", damageType: "Status", effect: "Protects and damages opponent", expCost: 15 }
+                ],
+                image: "http://googleusercontent.com/file_content/1"
+            },
+            {
+                name: "Thornyx",
+                stage: "Stage 3",
+                type: "Grass",
+                description: "Thornyx has become more aggressive and territorial. Its body has grown taller and its spines have become large, sharp thorns. Its arms are now capable of delivering powerful punches, and its legs are strong enough to carry it across vast stretches of desert. The flower bud on its head has grown but is still tightly closed.",
+                evolution: "Final form.",
+                stats: {
+                    lifePoint: 90,
+                    speed: 60,
+                    physicalAttack: 110,
+                    specialAttack: 85,
+                    defence: 90,
+                    specialDefence: 80,
+                },
+                moves: [
+                    { name: "Thorn Punch", type: "Grass", damageType: "Physical", damage: 80, expCost: 20 },
+                    { name: "Desert Storm", type: "Ground", damageType: "Special", damage: 100, expCost: 30 },
+                    { name: "Solar Beam", type: "Grass", damageType: "Special", damage: 120, expCost: 40 }
+                ],
+                image: "http://googleusercontent.com/file_content/2"
+            },
+            {
+                name: "Owlie",
+                stage: "Stage 1",
+                type: "Normal",
+                description: "This tiny creature is a playful and adorable mix of a bear cub and a baby owl. It has soft, fluffy fur that is a mix of brown and cream, with downy feathers around its face that resemble an owl's plumage. Its most striking features are its large, innocent golden eyes and a small, hooked beak. It stands on all fours, with small, bear-like paws that have tiny, developing claws.",
+                evolution: "Evolves to Beowlie at 10 EXP.",
+                stats: {
+                    lifePoint: 50,
+                    speed: 40,
+                    physicalAttack: 55,
+                    specialAttack: 45,
+                    defence: 45,
+                    specialDefence: 50,
+                },
+                moves: [
+                    { name: "Pounce", type: "Normal", damageType: "Physical", damage: 40, expCost: 0 },
+                    { name: "Feather Flap", type: "Flying", damageType: "Special", damage: 30, expCost: 5 },
+                    { name: "Screech", type: "Normal", damageType: "Status", effect: "Lowers opponent's Defense", expCost: 5 }
+                ],
+                image: "https://placehold.co/200x200/8B4513/ffffff?text=Owlie+Stage+1"
+            },
+            {
+                name: "Beowlie",
+                stage: "Stage 2",
+                type: "Normal",
+                description: "Growing into its power, this stage is a larger, more confident version of its pre-evolution. It is bipedal, standing on two strong legs. Its body is covered in a mix of soft fur and developing feathers. The beak is more pronounced, and its eyes are a bright yellow. It also has small wings that are not yet fully formed but hint at its future ability to fly.",
+                evolution: "Evolves to Ursaavis at 30 EXP.",
+                stats: {
+                    lifePoint: 70,
+                    speed: 60,
+                    physicalAttack: 80,
+                    specialAttack: 65,
+                    defence: 65,
+                    specialDefence: 70,
+                },
+                moves: [
+                    { name: "Swoop", type: "Flying", damageType: "Physical", damage: 60, expCost: 10 },
+                    { name: "Roar", type: "Normal", damageType: "Status", effect: "Causes wild Fakemon to flee", expCost: 15 },
+                    { name: "Brave Bird", type: "Flying", damageType: "Physical", damage: 120, expCost: 30 }
+                ],
+                image: "https://placehold.co/200x200/8B4513/ffffff?text=Beowlie+Stage+2"
+            },
+            {
+                name: "Ursaavis",
+                stage: "Stage 3",
+                type: "Normal",
+                description: "This is the majestic, final evolution. It is a powerful, bipedal creature with a blend of dark brown fur and iridescent, metallic-looking feathers in a spectrum of blues, greens, and purples. Its beak is sharp and obsidian-like, and its golden eyes glow with an inner light. With large, powerful wings spread wide, it commands the air, and its claws crackle with electricity, showcasing its immense strength.",
+                evolution: "Final form.",
+                stats: {
+                    lifePoint: 95,
+                    speed: 85,
+                    physicalAttack: 120,
+                    specialAttack: 90,
+                    defence: 90,
+                    specialDefence: 95,
+                },
+                moves: [
+                    { name: "Lightning Claw", type: "Electric", damageType: "Physical", damage: 90, expCost: 20 },
+                    { name: "Skybreaker", type: "Flying", damageType: "Special", damage: 110, expCost: 30 },
+                    { name: "Hurricane", type: "Flying", damageType: "Special", damage: 110, expCost: 35 }
+                ],
+                image: "https://placehold.co/200x200/8B4513/ffffff?text=Ursaavis+Stage+3"
+            },
+            {
+                name: "Badgerub",
+                stage: "Stage 1",
+                type: "Rock",
+                description: "A small, shy Fakemon that resembles a badger made of solid rock. It lives deep underground and uses its sharp claws to dig tunnels. It is timid and will curl into a ball of stone to protect itself from danger.",
+                evolution: "Evolves to Rockage at 15 EXP.",
+                stats: {
+                    lifePoint: 60,
+                    speed: 25,
+                    physicalAttack: 65,
+                    specialAttack: 30,
+                    defence: 80,
+                    specialDefence: 50,
+                },
+                moves: [
+                    { name: "Rock Throw", type: "Rock", damageType: "Physical", damage: 50, expCost: 0 },
+                    { name: "Harden", type: "Normal", damageType: "Status", effect: "Raises user's Defense", expCost: 5 },
+                    { name: "Sand Attack", type: "Ground", damageType: "Status", effect: "Lowers opponent's accuracy", expCost: 5 }
+                ],
+                image: `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict`
+            },
+            {
+                name: "Rockage",
+                stage: "Stage 2",
+                type: "Rock",
+                description: "The evolved form of Badgerub, Rockage has developed a tougher outer shell and stronger claws. It is no longer shy and actively defends its territory, using its burrowing skills to create ambushes. Its body is covered in large rock plates that serve as natural armor.",
+                evolution: "Evolves to Terramaw at 40 EXP.",
+                stats: {
+                    lifePoint: 85,
+                    speed: 45,
+                    physicalAttack: 90,
+                    specialAttack: 50,
+                    defence: 110,
+                    specialDefence: 75,
+                },
+                moves: [
+                    { name: "Rock Slide", type: "Rock", damageType: "Physical", damage: 75, expCost: 15 },
+                    { name: "Dig", type: "Ground", damageType: "Physical", damage: 80, expCost: 20 },
+                    { name: "Stomp", type: "Normal", damageType: "Physical", damage: 65, expCost: 10 }
+                ],
+                image: `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict`
+            },
+            {
+                name: "Terramaw",
+                stage: "Stage 3",
+                type: "Rock",
+                description: "Terramaw is a formidable bipedal creature, an embodiment of raw power. Its rock armor is almost impenetrable, and its powerful jaws can crush solid stone. It is highly territorial and will protect its home with fierce determination, capable of causing small earthquakes with its stomp.",
+                evolution: "Final form.",
+                stats: {
+                    lifePoint: 110,
+                    speed: 60,
+                    physicalAttack: 130,
+                    specialAttack: 75,
+                    defence: 140,
+                    specialDefence: 95,
+                },
+                moves: [
+                    { name: "Stone Edge", type: "Rock", damageType: "Physical", damage: 100, expCost: 30 },
+                    { name: "Earthquake", type: "Ground", damageType: "Physical", damage: 120, expCost: 40 },
+                    { name: "Crunch", type: "Dark", damageType: "Physical", damage: 80, expCost: 25 }
+                ],
+                image: `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict`
+            },
+        ];
+
+        // Get DOM elements
+        const fakemonList = document.getElementById('fakemon-list');
+        const fakemonDetails = document.getElementById('fakemon-details');
+        const tabInfo = document.getElementById('tab-info');
+        const tabStats = document.getElementById('tab-stats');
+        const tabMoves = document.getElementById('tab-moves');
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const closeButton = document.getElementById('close-button');
+        const addFakemonButton = document.getElementById('add-fakemon-button');
+        const fakemonForm = document.getElementById('fakemon-form');
+        const closeFormButton = document.getElementById('close-form-button');
+        const fakemonFormElement = document.getElementById('fakemon-form-element');
+        const stageSelect = document.getElementById('stage-select');
+        const newStageInput = document.getElementById('new-stage-input');
+        const addStageButton = document.getElementById('add-stage-button');
+        const editButton = document.getElementById('edit-button');
+        const formTitle = document.getElementById('form-title');
+        const submitButton = document.getElementById('submit-button');
+        const fakemonIndexInput = document.getElementById('fakemon-index');
+        const imageWarning = document.getElementById('image-warning');
+
+        // Check if app is being run from a local file and show warning if so
+        if (window.location.protocol === 'file:') {
+            imageWarning.classList.remove('hidden');
+        }
+
+        // Function to render all Fakemon cards
+        function renderFakemonList() {
+            fakemonList.innerHTML = '';
+            fakemonData.forEach(createFakemonCard);
+        }
+
+        // Function to create a Fakemon card
+        async function createFakemonCard(fakemon, index) {
+            const card = document.createElement('div');
+            card.className = 'fakemon-card bg-white rounded-2xl shadow-md p-5 text-center transition-all duration-300 transform hover:scale-105';
+            card.onclick = () => showFakemonDetails(fakemon, index);
+
+            // Add loading indicator
+            card.innerHTML = `<div class="w-full h-48 flex items-center justify-center rounded-xl bg-gray-200 animate-pulse">
+                                <svg class="w-10 h-10 text-gray-400" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M4 2a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V4a2 2 0 00-2-2H4zm1.5 5.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm10 0a1.5 1.5 0 110 3 1.5 1.5 0 010-3z" clip-rule="evenodd"></path></svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-800 mt-4">${fakemon.name}</h3>
+                            <p class="text-sm font-semibold text-gray-600 mb-2">${fakemon.stage}</p>
+                            <span class="inline-block bg-green-500 text-white text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wide shadow-sm">${fakemon.type}</span>`;
+            
+            fakemonList.appendChild(card);
+            
+            // Handle image generation
+            if (fakemon.image.startsWith('https://generativelanguage.googleapis.com')) {
+                let prompt = '';
+                if (fakemon.name === 'Badgerub') {
+                    prompt = 'A cute, round fakemon resembling a badger made of solid gray rock. It is curled into a protective ball. Cartoon style, digital art, high resolution, no text.';
+                } else if (fakemon.name === 'Rockage') {
+                    prompt = 'A medium-sized, strong fakemon resembling a badger made of rocks. It has large rock plates for armor and sharp claws. Standing on four legs, defiant pose. Cartoon style, digital art, high resolution, no text.';
+                } else if (fakemon.name === 'Terramaw') {
+                    prompt = 'A powerful, bipedal fakemon resembling a badger with large, crushing jaws and solid rock armor. It is standing in a dynamic, intimidating pose, with a trail of dust on the ground. Cartoon style, digital art, high resolution, no text.';
+                }
+
+                try {
+                    const apiKey = ""; 
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${apiKey}`;
+                    
+                    const payload = { instances: { prompt: prompt }, parameters: { "sampleCount": 1 } };
+                    
+                    let response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    let retries = 0;
+                    const maxRetries = 5;
+                    const baseDelay = 1000;
+                    
+                    while (!response.ok && response.status === 429 && retries < maxRetries) {
+                        retries++;
+                        const delay = baseDelay * Math.pow(2, retries);
+                        await new Promise(res => setTimeout(res, delay));
+                        response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                    }
+
+                    if (!response.ok) {
+                        throw new Error(`API call failed with status: ${response.status}`);
+                    }
+                    
+                    const result = await response.json();
+                    
+                    if (result.predictions && result.predictions.length > 0 && result.predictions[0].bytesBase64Encoded) {
+                        const base64Data = result.predictions[0].bytesBase64Encoded;
+                        const imageUrl = `data:image/png;base64,${base64Data}`;
+                        
+                        card.innerHTML = `
+                            <img src="${imageUrl}" alt="${fakemon.name}" class="mx-auto rounded-xl shadow-inner mb-4">
+                            <h3 class="text-xl font-bold text-gray-800">${fakemon.name}</h3>
+                            <p class="text-sm font-semibold text-gray-600 mb-2">${fakemon.stage}</p>
+                            <span class="inline-block bg-green-500 text-white text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wide shadow-sm">${fakemon.type}</span>
+                        `;
+                    } else {
+                        throw new Error('Image data not found in response');
+                    }
+
+                } catch (error) {
+                    console.error('Error generating image:', error);
+                    card.innerHTML = `
+                        <img src="https://placehold.co/200x200/808080/ffffff?text=Image+Not+Found" alt="${fakemon.name}" class="mx-auto rounded-xl shadow-inner mb-4">
+                        <h3 class="text-xl font-bold text-gray-800">${fakemon.name}</h3>
+                        <p class="text-sm font-semibold text-gray-600 mb-2">${fakemon.stage}</p>
+                        <span class="inline-block bg-green-500 text-white text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wide shadow-sm">${fakemon.type}</span>
+                    `;
+                }
+            } else {
+                card.innerHTML = `
+                    <img src="${fakemon.image}" onerror="this.onerror=null;this.src='https://placehold.co/200x200/808080/ffffff?text=Image+Not+Found';" alt="${fakemon.name}" class="mx-auto rounded-xl shadow-inner mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">${fakemon.name}</h3>
+                    <p class="text-sm font-semibold text-gray-600 mb-2">${fakemon.stage}</p>
+                    <span class="inline-block bg-green-500 text-white text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wide shadow-sm">${fakemon.type}</span>
+                `;
+            }
+        }
+        
+        // Function to show the Fakemon details panel
+        async function showFakemonDetails(fakemon, index) {
+            fakemonList.classList.add('hidden');
+            addFakemonButton.classList.add('hidden');
+            fakemonForm.classList.add('hidden');
+            fakemonDetails.classList.remove('hidden');
+
+            // Reset tab state
+            tabButtons.forEach(button => button.classList.remove('active'));
+            document.querySelector('[data-tab-name="info"]').classList.add('active');
+            
+            // Set up tab content and switch to first tab
+            await populateTabs(fakemon);
+            switchTab('info');
+
+            // Store the current Fakemon's index for editing
+            editButton.onclick = () => openForm('edit', fakemon, index);
+        }
+
+        // Function to populate the three tabs for a Fakemon
+        async function populateTabs(fakemon) {
+            // Info Tab
+            let imageUrl = fakemon.image;
+            if (fakemon.image.startsWith('https://generativelanguage.googleapis.com')) {
+                let prompt = '';
+                if (fakemon.name === 'Badgerub') {
+                    prompt = 'A cute, round fakemon resembling a badger made of solid gray rock. It is curled into a protective ball. Cartoon style, digital art, high resolution, no text.';
+                } else if (fakemon.name === 'Rockage') {
+                    prompt = 'A medium-sized, strong fakemon resembling a badger made of rocks. It has large rock plates for armor and sharp claws. Standing on four legs, defiant pose. Cartoon style, digital art, high resolution, no text.';
+                } else if (fakemon.name === 'Terramaw') {
+                    prompt = 'A powerful, bipedal fakemon resembling a badger with large, crushing jaws and solid rock armor. It is standing in a dynamic, intimidating pose, with a trail of dust on the ground. Cartoon style, digital art, high resolution, no text.';
+                }
+
+                try {
+                    const apiKey = ""; 
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${apiKey}`;
+                    const payload = { instances: { prompt: prompt }, parameters: { "sampleCount": 1 } };
+                    let response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) {
+                        const result = await response.json();
+                        const base64Data = result?.predictions?.[0]?.bytesBase64Encoded;
+                        if (base64Data) {
+                            imageUrl = `data:image/png;base64,${base64Data}`;
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error generating image:', error);
+                }
+            }
+
+            tabInfo.innerHTML = `
+                <div class="flex flex-col items-center">
+                    <img src="${imageUrl}" onerror="this.onerror=null;this.src='https://placehold.co/300x300/808080/ffffff?text=Image+Not+Found';" alt="${fakemon.name}" class="rounded-xl shadow-lg mb-6 max-h-64 object-contain">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">${fakemon.name}</h2>
+                    <span class="inline-block bg-green-500 text-white text-sm font-semibold px-4 py-1.5 rounded-full uppercase tracking-wide shadow-md">${fakemon.type}</span>
+                </div>
+                <div class="mt-6 text-center">
+                    <p class="text-gray-600 text-lg leading-relaxed mb-4">${fakemon.description}</p>
+                    <p class="text-gray-500 mb-6"><strong>Evolution:</strong> ${fakemon.evolution}</p>
+                </div>
+            `;
+
+            // Stats Tab
+            tabStats.innerHTML = `
+                <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2">Base Stats</h3>
+                <div class="grid grid-cols-2 gap-3 text-gray-600">
+                    <div class="flex items-center"><strong class="w-1/2">Life Points:</strong> <span class="font-semibold text-gray-800">${fakemon.stats.lifePoint}</span></div>
+                    <div class="flex items-center"><strong class="w-1/2">Speed:</strong> <span class="font-semibold text-gray-800">${fakemon.stats.speed}</span></div>
+                    <div class="flex items-center"><strong class="w-1/2">Physical Attack:</strong> <span class="font-semibold text-gray-800">${fakemon.stats.physicalAttack}</span></div>
+                    <div class="flex items-center"><strong class="w-1/2">Special Attack:</strong> <span class="font-semibold text-gray-800">${fakemon.stats.specialAttack}</span></div>
+                    <div class="flex items-center"><strong class="w-1/2">Defence:</strong> <span class="font-semibold text-gray-800">${fakemon.stats.defence}</span></div>
+                    <div class="flex items-center"><strong class="w-1/2">Special Defence:</strong> <span class="font-semibold text-gray-800">${fakemon.stats.specialDefence}</span></div>
+                </div>
+            `;
+
+            // Moves Tab
+            const movesTable = fakemon.moves.map(move => {
+                let effectOrDamage = move.damageType === 'Status' ? move.effect : move.damage;
+                return `
+                    <tr class="border-b border-gray-200 hover:bg-gray-100">
+                        <td class="py-3 px-6">${move.name}</td>
+                        <td class="py-3 px-6">${move.type}</td>
+                        <td class="py-3 px-6">${move.damageType}</td>
+                        <td class="py-3 px-6">${effectOrDamage}</td>
+                        <td class="py-3 px-6">${move.expCost}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            tabMoves.innerHTML = `
+                <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2">Known Moves</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full bg-white rounded-lg shadow-md">
+                        <thead>
+                            <tr class="bg-gray-200 text-gray-600 uppercase text-sm leading-normal">
+                                <th class="py-3 px-6 text-left">Name</th>
+                                <th class="py-3 px-6 text-left">Type</th>
+                                <th class="py-3 px-6 text-left">Category</th>
+                                <th class="py-3 px-6 text-left">Damage/Effect</th>
+                                <th class="py-3 px-6 text-left">Exp Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-gray-600 text-sm font-light">
+                            ${movesTable}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        // Function to switch between tabs
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('active');
+            });
+            document.querySelector(`[data-tab-name="${tabName}"]`).classList.add('active');
+        }
+
+        // Event listener for tab buttons
+        document.getElementById('details-content-tabs').addEventListener('click', (event) => {
+            if (event.target.classList.contains('tab-button')) {
+                const tabName = event.target.dataset.tabName;
+                switchTab(tabName);
+            }
+        });
+
+        // Function to open the form for adding or editing
+        function openForm(mode, fakemon = null, index = null) {
+            fakemonList.classList.add('hidden');
+            fakemonDetails.classList.add('hidden');
+            addFakemonButton.classList.add('hidden');
+            fakemonForm.classList.remove('hidden');
+            
+            fakemonFormElement.reset();
+            fakemonIndexInput.value = index;
+            populateStageDropdown();
+
+            if (mode === 'add') {
+                formTitle.textContent = 'Add New Fakemon';
+                submitButton.textContent = 'Save Fakemon';
+            } else if (mode === 'edit') {
+                formTitle.textContent = 'Edit Fakemon';
+                submitButton.textContent = 'Update Fakemon';
+                // Pre-fill the form with existing data
+                document.getElementById('name').value = fakemon.name;
+                document.getElementById('type').value = fakemon.type;
+                document.getElementById('description').value = fakemon.description;
+                document.getElementById('evolution').value = fakemon.evolution;
+                document.getElementById('image').value = fakemon.image;
+                document.getElementById('lifePoint').value = fakemon.stats.lifePoint;
+                document.getElementById('speed').value = fakemon.stats.speed;
+                document.getElementById('physicalAttack').value = fakemon.stats.physicalAttack;
+                document.getElementById('specialAttack').value = fakemon.stats.specialAttack;
+                document.getElementById('defence').value = fakemon.stats.defence;
+                document.getElementById('specialDefence').value = fakemon.stats.specialDefence;
+                stageSelect.value = fakemon.stage;
+            }
+        }
+
+        // Function to populate the stage dropdown
+        function populateStageDropdown() {
+            const stages = [...new Set(fakemonData.map(f => f.stage))];
+            stageSelect.innerHTML = ''; // Clear existing options
+            stages.forEach(stage => {
+                const option = document.createElement('option');
+                option.value = stage;
+                option.textContent = stage;
+                stageSelect.appendChild(option);
+            });
+        }
+
+        // Close button handler for details panel
+        closeButton.onclick = () => {
+            fakemonDetails.classList.add('hidden');
+            fakemonList.classList.remove('hidden');
+            addFakemonButton.classList.remove('hidden');
+        };
+
+        // Show add fakemon form
+        addFakemonButton.onclick = () => {
+            openForm('add');
+        };
+
+        // Close form button
+        closeFormButton.onclick = () => {
+            fakemonForm.classList.add('hidden');
+            fakemonList.classList.remove('hidden');
+            addFakemonButton.classList.remove('hidden');
+        };
+        
+        // Add new stage to the dropdown
+        addStageButton.onclick = () => {
+            const newStage = newStageInput.value.trim();
+            if (newStage) {
+                const option = document.createElement('option');
+                option.value = newStage;
+                option.textContent = newStage;
+                stageSelect.appendChild(option);
+                stageSelect.value = newStage; // Select the new stage
+                newStageInput.value = ''; // Clear the input field
+            }
+        };
+
+        // Handle form submission
+        fakemonFormElement.onsubmit = (event) => {
+            event.preventDefault();
+
+            // Get the selected stage or the newly added one
+            const stageValue = stageSelect.value || newStageInput.value;
+
+            // Create Fakemon object from form data
+            const fakemon = {
+                name: document.getElementById('name').value,
+                stage: stageValue,
+                type: document.getElementById('type').value,
+                description: document.getElementById('description').value,
+                evolution: document.getElementById('evolution').value,
+                image: document.getElementById('image').value,
+                stats: {
+                    lifePoint: parseInt(document.getElementById('lifePoint').value),
+                    speed: parseInt(document.getElementById('speed').value),
+                    physicalAttack: parseInt(document.getElementById('physicalAttack').value),
+                    specialAttack: parseInt(document.getElementById('specialAttack').value),
+                    defence: parseInt(document.getElementById('defence').value),
+                    specialDefence: parseInt(document.getElementById('specialDefence').value),
+                },
+                moves: []
+            };
+
+            const index = fakemonIndexInput.value;
+            if (index === '') {
+                // Add a new Fakemon
+                fakemonData.push(fakemon);
+            } else {
+                // Edit an existing Fakemon
+                fakemonData[index] = fakemon;
+            }
+
+            renderFakemonList();
+
+            // Hide the form and show the list
+            fakemonForm.classList.add('hidden');
+            fakemonList.classList.remove('hidden');
+            addFakemonButton.classList.remove('hidden');
+        };
+
+        // Initial render of all Fakemon cards
+        renderFakemonList();
+    </script>
+</body>
+</html>
